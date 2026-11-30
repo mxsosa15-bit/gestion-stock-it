@@ -29,15 +29,21 @@ ALTER TABLE gestion_it.areas
 ALTER TABLE gestion_it.areas
   ADD COLUMN IF NOT EXISTS activo boolean NOT NULL DEFAULT true;
 
-INSERT INTO gestion_it.areas (nombre, inventory_area_id, activo)
-SELECT btrim(area->>'nombre'), area->>'id', true
+ALTER TABLE gestion_it.areas
+  ADD COLUMN IF NOT EXISTS sede_id uuid NULL;
+
+INSERT INTO gestion_it.areas (nombre, inventory_area_id, sede_id, activo)
+SELECT btrim(area->>'nombre'), area->>'id',
+  '00000000-0000-4000-8000-000000000001', true
 FROM gestion_it.inventory_snapshot AS snapshot
 CROSS JOIN LATERAL jsonb_array_elements(snapshot.payload->'areas') AS area
 WHERE snapshot.singleton_id = true
   AND btrim(COALESCE(area->>'nombre', '')) <> ''
   AND COALESCE(area->>'id', '') <> ''
 ON CONFLICT (inventory_area_id) DO UPDATE
-SET nombre = EXCLUDED.nombre, activo = true;
+SET nombre = EXCLUDED.nombre,
+    sede_id = EXCLUDED.sede_id,
+    activo = true;
 
 ALTER TABLE gestion_it.tickets
   ADD COLUMN IF NOT EXISTS solucion text NULL;
